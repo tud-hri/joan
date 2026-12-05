@@ -68,16 +68,17 @@ class CarlaInterfaceDialog(ModuleDialog):
         self.module_manager.add_agent(selected_agent, from_button=True)
 
     def update_dialog(self):
-        difference_dict = {k: self._agent_tabs_dict[k] for k in
-                           set(self._agent_tabs_dict) - set(self.module_manager.module_settings.agents)}
-        for key in difference_dict:
-            self.remove_agent(key)
-        for agent_settings in self.module_manager.module_settings.agents:
-            if self.module_manager.module_settings.agents[agent_settings].identifier not in self._agent_tabs_dict:
-                self.add_agent(self.module_manager.module_settings.agents[agent_settings], False)
-            self._agent_dialogs_dict[
-                self.module_manager.module_settings.agents[agent_settings].identifier].display_values(
-                self.module_manager.module_settings.agents[agent_settings])
+        agents = self.module_manager.module_settings.agents
+        for identifier in self._agent_tabs_dict.keys() - agents.keys():
+            self.remove_agent(identifier)
+        for agent_settings in agents.values():
+            identifier = agent_settings.identifier
+            if identifier not in self._agent_tabs_dict:
+                self.add_agent(agent_settings, False)
+            agent_dialog = self._agent_dialogs_dict[identifier]
+            # Loading a condition replaces the settings for existing agents.
+            agent_dialog.settings = agent_settings
+            agent_dialog.display_values()
 
         selected_scenario = self.module_manager.module_settings.current_scenario
         if selected_scenario:
