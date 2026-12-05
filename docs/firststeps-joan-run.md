@@ -22,6 +22,14 @@ Make sure that your virtual environment is activated (each line should start wit
 
 Or, if you use PyCharm, click the green play button or right-click on `main.py` and click on `Run main`.
 
+To start with the base settings of a saved experiment, pass its JSON file.
+
+```bash
+python main.py --experiment "experiments/my experiment.json"
+```
+
+The experiment appears in the Experiment Manager. You can select a condition there.
+
 - To start CARLA, open the CarlaUE4, and open your map in CarlaUE4. 
 
 !!! Note

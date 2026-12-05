@@ -66,14 +66,23 @@ class ExperimentManager(ModuleManager):
         if self.current_experiment:
             self.current_experiment.save_to_file(self.experiment_save_path)
 
-    def load_experiment(self, file_path):
-        """
+    def load_experiment(self, file_path, *, apply_base_settings=False):
+        """Load an experiment file and optionally make its base settings active."""
+        experiment = Experiment.load_from_file(file_path)
+        if apply_base_settings:
+            missing_modules = set(experiment.modules_included) - self.singleton_settings.all_settings_keys
+            if missing_modules:
+                names = ', '.join(sorted(str(module) for module in missing_modules))
+                raise ValueError('experiment requires unloaded modules: {}'.format(names))
 
-        :param file_path:
-        :return:
-        """
         self.experiment_save_path = file_path
-        self.current_experiment = Experiment.load_from_file(file_path)
+        self.current_experiment = experiment
+        if apply_base_settings:
+            for module in experiment.modules_included:
+                settings = copy.deepcopy(experiment.base_settings[module])
+                self.singleton_settings.get_settings(module).load_from_dict({str(module): settings})
+            for module in experiment.modules_included:
+                self.signals.all_signals[module].emit()
         self.module_dialog.update_gui()
         self.module_dialog.update_condition_lists()
 
