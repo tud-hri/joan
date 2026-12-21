@@ -24,6 +24,7 @@ class PurePursuitControllerProcess:
         self.carla_interface_shared_variables = carla_interface_shared_variables
 
         self._trajectory = None
+        self._lookahead_exhausted = False
         self.rear_axle_position = None
         self.vehicle_velocity = None
         self.vehicle_orientation = None
@@ -36,6 +37,7 @@ class PurePursuitControllerProcess:
 
     def get_ready(self):
         self.load_trajectory()
+        self._lookahead_exhausted = False
 
     def do(self):
         """
@@ -48,6 +50,9 @@ class PurePursuitControllerProcess:
             self.shared_variables.handbrake = False
             self.shared_variables.reverse = False
         """
+        if self._lookahead_exhausted:
+            return
+
         self.rear_axle_position, self.vehicle_velocity, self.vehicle_orientation, time_stamp = self._get_current_state()
         dt = (time_stamp - self.last_control_time_stamp) * 1e-9
 
@@ -63,6 +68,17 @@ class PurePursuitControllerProcess:
             # calculate steering angle using the look ahead distance and trajectory. Steer point is defined as the point where the two intersect.
             first_way_point_outside_look_ahead_circle = self._find_first_way_point_outside_look_ahead_circle(
                 self.rear_axle_position, closest_way_point_index)
+            if first_way_point_outside_look_ahead_circle is None:
+                # Hold the NPC once the recorded path has no lookahead target.
+                self._lookahead_exhausted = True
+                self.shared_variables.throttle = 0.0
+                self.shared_variables.steering_angle = 0.0
+                self.shared_variables.handbrake = False
+                self.shared_variables.reverse = False
+                self.shared_variables.desired_velocity = 0.0
+                self.shared_variables.brake = 1.0
+                return
+
             steer_point_in_vehicle_frame = self._calculate_steer_point(self.rear_axle_position,
                                                                        self.vehicle_orientation,
                                                                        first_way_point_outside_look_ahead_circle)
@@ -113,14 +129,12 @@ class PurePursuitControllerProcess:
         return closest_way_point_index
 
     def _find_first_way_point_outside_look_ahead_circle(self, vehicle_transform, closest_way_point_index):
-        current_way_point_index = closest_way_point_index
-        current_way_point = self._trajectory[current_way_point_index, 1:3]
-        while np.linalg.norm(current_way_point - vehicle_transform[0:2]) < self.look_ahead_distance:
-            current_way_point_index += 1
-            if current_way_point_index < len(self._trajectory[:, 1]):
-                current_way_point = self._trajectory[current_way_point_index, 1:3]
-
-        return current_way_point_index
+        look_ahead_distance = self.look_ahead_distance
+        for index in range(closest_way_point_index, len(self._trajectory)):
+            way_point = self._trajectory[index, 1:3]
+            if np.linalg.norm(way_point - vehicle_transform[0:2]) >= look_ahead_distance:
+                return index
+        return None
 
     def _calculate_steer_point(self, rear_axle_position, vehicle_orientation,
                                first_way_point_outside_look_ahead_circle):
