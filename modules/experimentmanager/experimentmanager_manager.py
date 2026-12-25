@@ -160,5 +160,5 @@ class ExperimentManager(ModuleManager):
             elif isinstance(item, RemovedDictItem):
                 del destination[key]
             else:
-                if item:  # check to avoid empty source list copying over filled destination list.
+                if item != []:  # check to avoid empty source list copying over filled destination list.
                     destination[key] = item
