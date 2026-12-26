@@ -179,7 +179,7 @@ class HardwareManagerDialog(ModuleDialog):
         # hardcode maximum nr of sensodrives
         nr_of_sensodrives = 0
         for inputs in self.module_manager.module_settings.inputs.values():
-            if inputs.input_type == HardwareInputTypes.SENSODRIVE:
+            if inputs.input_type == HardwareInputTypes.SENSODRIVE.value:
                 nr_of_sensodrives += 1
 
         if selected_hardware_input == HardwareInputTypes.SENSODRIVE and nr_of_sensodrives == 2:
